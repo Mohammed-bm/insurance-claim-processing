@@ -2,15 +2,16 @@ import ollama
 import json
 import re
 from typing import List, Dict
-from app.graph.state import ClaimState
+import re
 
-MODEL = "llama3.2:3b"
+MODEL = "mistral:7b-instruct"
 
 DOCUMENT_TYPES = [
     "claim_forms",
     "cheque_or_bank_details",
     "identity_document",
     "itemized_bill",
+    "pharmacy_bill",
     "discharge_summary",
     "prescription",
     "investigation_report",
@@ -19,6 +20,34 @@ DOCUMENT_TYPES = [
 ]
 
 BATCH_SIZE = 3
+
+# (regex on UPPERCASE text, weight). Pharmacy bills stay under itemized_bill for now.
+RULES = {
+    "claim_forms": [(r"CLAIM FORM", 4), (r"DATE OF CLAIM", 3), (r"CLAIM ID", 2),
+                    (r"DECLARATION", 2), (r"SIGNATURE OF INSURED", 2), (r"TOTAL CLAIMED", 3)],
+    "identity_document": [(r"ID CARD", 4), (r"MEMBER ID", 2), (r"MEMBER NAME", 2),
+                          (r"VALID (FROM|TO)", 1), (r"AADHAA?R", 4), (r"\bPASSPORT\b", 3),
+                          (r"DRIVING LICEN[CS]E", 3)],
+    "itemized_bill": [(r"IN-?PATIENT BILL", 5), (r"FINAL BILL", 4), (r"ITEMI[SZ]ED", 3),
+                      (r"TOTAL PAYABLE", 3), (r"ROOM CHARGES", 2), (r"\bBILL NO", 1)],
+    "pharmacy_bill": [(r"PHARMACY", 3), (r"PHARMACY (INVOICE|BILL)", 5), (r"GRAND TOTAL", 2),
+                      (r"\bQTY\b", 1), (r"MEDICINE", 1)],
+    "discharge_summary": [(r"DISCHARGE SUMMARY", 6), (r"FINAL DIAGNOSIS", 2), (r"HOSPITAL COURSE", 2),
+                          (r"CONDITION AT DISCHARGE", 2), (r"DISCHARGE MEDICATION", 2)],
+    "cheque_or_bank_details": [(r"\bIFSC\b", 3), (r"ACCOUNT (NUMBER|NO)", 3),
+                               (r"\bCHEQUE\b", 3), (r"\bSWIFT\b", 2)],
+    "investigation_report": [(r"REFERENCE RANGE", 4),
+                             (r"PATHOLOGY|RADIOLOGY|LABORATORY REPORT", 3)],
+}
+
+
+def rule_classify(text: str):
+    """Return a label if the keywords clearly decide, else None (-> ask the LLM)."""
+    up = text.upper()
+    scores = {lab: sum(w for pat, w in pats if re.search(pat, up)) for lab, pats in RULES.items()}
+    ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
+    (best, s1), (_, s2) = ranked[0], ranked[1]
+    return best if (s1 >= 4 and s1 - s2 >= 2) else None
 
 def is_bank_document(text: str) -> bool:
     """Quick pre-check for bank documents (no LLM needed)"""
@@ -67,9 +96,12 @@ cheque_or_bank_details → financial documents containing:
 identity_document      → government ID card, Aadhaar, PAN, passport, driving licence
                          — must have ID number + date of birth
 
-itemized_bill          → hospital bill, pharmacy bill, invoice
-                         — has list of items/services with individual prices and a TOTAL or SUBTOTAL
-                         — look for words: BILL, INVOICE, ITEMIZED CHARGES, SUBTOTAL, TOTAL DUE, TOTAL AMOUNT
+itemized_bill          → HOSPITAL bill (room, surgeon, OT, investigation charges)
+                         — has list of services with individual prices and a TOTAL or SUBTOTAL
+                         — look for words: BILL, ITEMIZED CHARGES, SUBTOTAL, TOTAL DUE, TOTAL PAYABLE
+
+pharmacy_bill          → PHARMACY / medical store invoice
+                         — has a list of medicines with Qty, Rate and Amount and a GRAND TOTAL
 
 discharge_summary      → hospital discharge summary
                          — has Admission Date + Discharge Date + Diagnosis + Doctor name
@@ -91,10 +123,13 @@ DECISION RULES — apply in this order:
 2. Has ID number + date of birth on an ID card → identity_document
 3. Has bank account or cheque number → cheque_or_bank_details
 4. Has ITEMIZED CHARGES or SUBTOTAL or TOTAL DUE with line items → itemized_bill
+4b. Has medicines with Qty and Rate and a GRAND TOTAL → pharmacy_bill
 5. Has Rx + medication dosage + duration → prescription
 6. Has Admission Date + Discharge Date → discharge_summary
-7. Has Receipt Number + Amount Paid → cash_receipt
-8. Everything else → claim_forms
+7. Has Receipt Number + Amount Paid for MEDICAL services → cash_receipt
+8. Insurance claim form, registration, consent or authorization form → claim_forms
+9. Receipts or documents NOT related to medical care or insurance (restaurant, shop, travel) → other
+10. Anything still unclear → other
 
 Return ONLY a JSON object mapping page number to label.
 No explanation. No markdown. No code blocks.
@@ -135,11 +170,14 @@ def segregate_pages(pages: List[Dict]) -> tuple:
     
     # Classify
     all_labels = {}
-    for i in range(0, len(normalized), BATCH_SIZE):
-        batch = normalized[i:i + BATCH_SIZE]
-        batch_start = i + 1
-        batch_labels = classify_batch(batch, batch_start)
-        all_labels.update(batch_labels)
+    for page in normalized:
+        label = rule_classify(page["text"])
+        if label:
+            print(f"  Page {page['page_number']}: {label} (rule)")
+            all_labels[str(page["page_number"])] = label
+        else:
+            print(f"  Page {page['page_number']}: ambiguous -> asking LLM")
+            all_labels.update(classify_batch([page], page["page_number"]))
     
     # Group by type AND track page numbers
     grouped = {doc_type: [] for doc_type in DOCUMENT_TYPES}
@@ -148,13 +186,13 @@ def segregate_pages(pages: List[Dict]) -> tuple:
     for page in normalized:
         page_num = str(page["page_number"])
         label = all_labels.get(page_num, "other")
+        if label not in grouped:      # LLM invented a label (e.g. "claim_form")
+            label = "other"
         grouped[label].append(page["text"])
-        page_mapping[page_num] = label  # ← Store the mapping!
+        page_mapping[page_num] = label
     
     return grouped, page_mapping  # ← Return both
 
-# ===== ADD THIS NODE WRAPPER FUNCTION =====
-def segregator_node(state: ClaimState) -> Dict:
     print("\n🔍 [SEGREGATOR NODE] Starting page classification...")
     
     pages = state.get("pages", [])

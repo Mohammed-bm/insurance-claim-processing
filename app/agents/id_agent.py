@@ -1,41 +1,50 @@
 import ollama
 import json
+import re
 
-MODEL = "llama3.2:3b"
+MODEL = "mistral:7b-instruct"
+
+# The fields this agent returns. Add or remove names here; the prompt and cleanup follow automatically.
+FIELDS = [
+    "patient_name",
+    "date_of_birth",
+    "policy_number",
+    "member_id",
+    "insurer",
+    "valid_from",
+    "valid_to",
+]
+
+
+def _empty() -> dict:
+    return {f: None for f in FIELDS}
+
+
+def _clean(value):
+    """Turn '', 'null', 'N/A', numbers etc. into a stripped string or None."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    return None if text.lower() in ("", "null", "none", "n/a", "na", "-") else text
 
 
 def extract_identity(page_text: str) -> dict:
+    """Extract member / policy details from an insurance ID card or identity document."""
 
-    # Handle empty page
     if not page_text or not page_text.strip():
-        return {
-            "patient_name": None,
-            "date_of_birth": None,
-            "policy_number": None,
-            "aadhaar_id": None
-        }
+        return _empty()
 
-    prompt = f"""You are a medical data extractor. Extract identity information from the document below.
-
-FIELD MAPPING — look for these field names in the document:
-
-patient_name  → look for: "Full Name", "Name", "Patient Name", "Payee", "Account Holder Name"
-date_of_birth → look for: "Date of Birth", "DOB", "Birth Date", "D.O.B"
-policy_number → look for: "Policy Number", "Policy No", "Insurance Number", "Policy ID"
-aadhaar_id    → look for: "ID Number", "Aadhaar", "National ID", "Government ID", "Cheque Number", "Account Number"
+    keys = ", ".join(f'"{f}"' for f in FIELDS)
+    prompt = f"""
+Extract the details from this insurance member ID card / identity document.
 
 RULES:
-- Return STRICT JSON only. No explanation. No markdown. No code blocks.
-- If a field is not found in the document, return null (not the string "null", actual null)
-- Extract exactly what is written, do not guess or make up values
-
-Return this exact format:
-{{
-  "patient_name": "value or null",
-  "date_of_birth": "value or null",
-  "policy_number": "value or null",
-  "aadhaar_id": "value or null"
-}}
+- Return ONLY a JSON object with exactly these keys: {keys}
+- Copy every value EXACTLY as printed (names, numbers, dates)
+- patient_name = the member / cardholder name
+- valid_from and valid_to = the policy validity dates printed on the card
+- insurer = the insurance company name
+- If a value is not on the document, use null. Do NOT guess.
 
 Document:
 {page_text}
@@ -44,35 +53,20 @@ Document:
     response = ollama.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}],
-        options={"temperature": 0}
+        options={"temperature": 0},
+        format="json",
     )
 
-    raw_output = response["message"]["content"].strip()
-
-    # Strip markdown code fences if model adds them
-    import re
-    raw_output = re.sub(r"```(?:json)?", "", raw_output).strip()
-    raw_output = raw_output.replace("```", "").strip()
+    output = response["message"]["content"].strip()
+    output = re.sub(r"```(?:json)?", "", output).replace("```", "").strip()
 
     try:
-        data = json.loads(raw_output)
+        data = json.loads(output)
     except json.JSONDecodeError:
-        return {
-            "patient_name": None,
-            "date_of_birth": None,
-            "policy_number": None,
-            "aadhaar_id": None
-        }
+        print("  ID agent: JSON parsing failed.")
+        return _empty()
 
-    # Enforce required keys
-    required_keys = ["patient_name", "date_of_birth", "policy_number", "aadhaar_id"]
-    for key in required_keys:
-        if key not in data:
-            data[key] = None
+    if not isinstance(data, dict):
+        return _empty()
 
-    # Clean up string "null" values — model sometimes returns "null" as a string
-    for key in required_keys:
-        if data[key] in ("null", "NULL", "Null", "none", "None", "N/A", "n/a", ""):
-            data[key] = None
-
-    return data
+    return {f: _clean(data.get(f)) for f in FIELDS}

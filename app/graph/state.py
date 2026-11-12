@@ -1,6 +1,6 @@
-from typing import Any, Dict, List, Optional
 from typing_extensions import TypedDict
-
+import operator
+from typing import Annotated, Any, Dict, List, Optional
 
 class ClaimState(TypedDict):
 
@@ -10,11 +10,15 @@ class ClaimState(TypedDict):
     identity_pages: List[str]
     discharge_pages: List[str]
     bill_pages: List[str]
+    claim_form_pages: List[str]
+    pharmacy_pages: List[str]
     page_classification: Dict[str, int]
 
     identity_info: Optional[Dict[str, Any]]
     discharge_summary: Optional[Dict[str, Any]]
     itemized_bill: Optional[Dict[str, Any]]
+    claim_form: Optional[Dict[str, Any]]
+    pharmacy_bill: Optional[Dict[str, Any]]
 
     final_output: Optional[Dict[str, Any]]
 
@@ -30,7 +34,7 @@ class ClaimState(TypedDict):
     # Example: {"identity": 0.95, "discharge": 0.88, "bill": 0.92, "overall": 0.92}
     
     # 3. WARNINGS (Data Quality Issues)
-    warnings: Optional[List[Dict[str, Any]]]  
+    warnings: Annotated[List[Dict[str, Any]], operator.add]
     # Example: [{"code": "missing_signature", "message": "Form not signed", "page": 1}]
     
     # 4. FLEXIBLE FIELDS (Catch-all)

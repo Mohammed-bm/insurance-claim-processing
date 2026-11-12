@@ -1,0 +1,108 @@
+{
+    "claim_id": "CLAIM-E27B851C",
+    "status": "processed",
+    "timestamp": "2026-11-04T10:57:51.908666+00:00",
+    "files": [
+        "claim_form.pdf",
+        "discharge_summary.pdf",
+        "hospital_bill.pdf",
+        "id_card.pdf",
+        "pharmacy_bill.pdf"
+    ],
+    "total_pages": 5,
+    "processing_timestamp": "2026-11-04T10:57:51.908084Z",
+    "processing_status": "completed",
+    "identity_information": {
+        "patient_name": "Priya Nair",
+        "date_of_birth": "12-Apr-1988",
+        "policy_number": "POL-77842031",
+        "aadhaar_id": null
+    },
+    "discharge_summary": {
+        "diagnosis": "Acute appendicitis",
+        "admission_date": "14-Sep-2026",
+        "discharge_date": "18-Sep-2026",
+        "treating_doctor": "Dr. Arvind Reddy (MS, General Surgery)"
+    },
+    "itemized_bill": {
+        "items": [
+            {
+                "description": "Room charges (Semi-private, 4 nights x 4,500.00)",
+                "amount": 18000.0
+            },
+            {
+                "description": "Surgeon fee",
+                "amount": 25000.0
+            },
+            {
+                "description": "Operation theatre charges",
+                "amount": 15000.0
+            },
+            {
+                "description": "Anaesthesia charges",
+                "amount": 8000.0
+            },
+            {
+                "description": "Investigations (labs, ultrasound, CT)",
+                "amount": 6500.0
+            },
+            {
+                "description": "Consumables & nursing",
+                "amount": 7200.0
+            },
+            {
+                "description": "Ceftriaxone 1g inj",
+                "amount": 510.0
+            },
+            {
+                "description": "Pantoprazole 40mg tab",
+                "amount": 125.0
+            },
+            {
+                "description": "Paracetamol 650mg tab",
+                "amount": 42.0
+            },
+            {
+                "description": "Metronidazole 400mg tab",
+                "amount": 51.0
+            },
+            {
+                "description": "Tramadol 50mg cap",
+                "amount": 84.0
+            }
+        ],
+        "declared_total": 80512.0,
+        "calculated_total": 80512.0,
+        "total_matches": true,
+        "item_count": 11,
+        "bill_count": 2,
+        "multiple_bills": true,
+        "individual_totals": [
+            79700.0,
+            812.0
+        ]
+    },
+    "additional_documents": {},
+    "page_classification": {
+        "1": "claim_forms",
+        "2": "discharge_summary",
+        "3": "itemized_bill",
+        "4": "identity_document",
+        "5": "itemized_bill"
+    },
+    "document_metadata": {
+        "total_pages_processed": 0,
+        "processing_time_seconds": null,
+        "confidence_scores": {
+            "identity": 0.9,
+            "discharge": 0.9,
+            "bill": 0.9,
+            "overall": 0.9
+        }
+    },
+    "warnings": [],
+    "flexible_fields": {
+        "raw_extractions": {},
+        "unexpected_data": {}
+    }
+}

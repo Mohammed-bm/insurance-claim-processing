@@ -2,40 +2,49 @@ import ollama
 import json
 import re
 
-MODEL = "llama3.2:3b"
+MODEL = "mistral:7b-instruct"
+
+# The fields this agent returns. Add or remove names here; the prompt and cleanup follow automatically.
+FIELDS = [
+    "patient_name",
+    "admission_date",
+    "discharge_date",
+    "diagnosis",
+    "procedure",
+    "treating_doctor",
+]
 
 
-def extract_discharge(page_text: str):
+def _empty() -> dict:
+    return {f: None for f in FIELDS}
+
+
+def _clean(value):
+    """Turn '', 'null', 'N/A', numbers etc. into a stripped string or None."""
+    if value is None:
+        return None
+    text = str(value).strip()
+    return None if text.lower() in ("", "null", "none", "n/a", "na", "-") else text
+
+
+def extract_discharge(page_text: str) -> dict:
+    """Extract hospitalization details from a discharge summary."""
 
     if not page_text or not page_text.strip():
-        return {
-            "diagnosis": None,
-            "admission_date": None,
-            "discharge_date": None,
-            "treating_doctor": None
-        }
+        return _empty()
 
-    prompt = f"""You are a medical data extractor. Extract fields from this discharge summary.
-
-FIELD MAPPING — look for these exact terms in the document:
-
-diagnosis      → look for: "Admission Diagnosis", "Diagnosis", "Primary Diagnosis", "Presenting Diagnosis"
-admission_date → look for: "Admission Date", "Date of Admission", "Admitted on", "Admitted Date"
-discharge_date → look for: "Discharge Date", "Date of Discharge", "Discharged on"
-treating_doctor → look for: "Attending Physician", "Treating Doctor", "Physician", "Digitally signed by", "Doctor"
+    keys = ", ".join(f'"{f}"' for f in FIELDS)
+    prompt = f"""
+Extract the details from this hospital discharge summary.
 
 RULES:
-- Return STRICT JSON only. No explanation. No markdown. No code blocks.
-- Copy the exact value from the document, do not paraphrase
-- If a field is not found, return null
-
-Return exactly this format:
-{{
-  "diagnosis": "value or null",
-  "admission_date": "value or null",
-  "discharge_date": "value or null",
-  "treating_doctor": "value or null"
-}}
+- Return ONLY a JSON object with exactly these keys: {keys}
+- Copy every value EXACTLY as printed (names, dates, diagnosis)
+- patient_name = the patient's full name, NOT the doctor's name
+- admission_date and discharge_date = the hospital stay dates, NOT the procedure date or follow-up date
+- procedure = the surgery or procedure performed
+- treating_doctor = the doctor in charge, with qualification if printed
+- If a value is not on the document, use null. Do NOT guess.
 
 Document:
 {page_text}
@@ -44,35 +53,20 @@ Document:
     response = ollama.chat(
         model=MODEL,
         messages=[{"role": "user", "content": prompt}],
-        options={"temperature": 0}
+        options={"temperature": 0},
+        format="json",
     )
 
     output = response["message"]["content"].strip()
-
-    # Strip markdown fences
-    output = re.sub(r"```(?:json)?", "", output).strip()
-    output = output.replace("```", "").strip()
-
-    print("RAW OUTPUT:")
-    print(output)
+    output = re.sub(r"```(?:json)?", "", output).replace("```", "").strip()
 
     try:
         data = json.loads(output)
     except json.JSONDecodeError:
-        print("JSON parsing failed.")
-        return {
-            "diagnosis": None,
-            "admission_date": None,
-            "discharge_date": None,
-            "treating_doctor": None
-        }
+        print("  Discharge agent: JSON parsing failed.")
+        return _empty()
 
-    # Enforce required keys and clean string nulls
-    required_keys = ["diagnosis", "admission_date", "discharge_date", "treating_doctor"]
-    for key in required_keys:
-        if key not in data:
-            data[key] = None
-        if data[key] in ("null", "NULL", "Null", "none", "None", "N/A", "n/a", ""):
-            data[key] = None
+    if not isinstance(data, dict):
+        return _empty()
 
-    return data
+    return {f: _clean(data.get(f)) for f in FIELDS}

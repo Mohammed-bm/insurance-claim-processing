@@ -5,3 +5,4 @@ pdfplumber
 google-genai
 python-dotenv
 langgraph
+pip install sqlalchemy alembic psycopg2-binary python-dotenv

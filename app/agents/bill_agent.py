@@ -2,7 +2,26 @@ import ollama
 import json
 import re
 
-MODEL = "llama3.2:3b"
+MODEL = "mistral:7b-instruct"
+
+def to_number(v):
+    """'INR 79,700.00' -> 79700.0 ; None or garbage -> None (never crashes)."""
+    if v is None or isinstance(v, bool):
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = re.sub(r"[^\d.\-]", "", str(v).replace(",", ""))
+    try:
+        return float(s) if s not in ("", "-", ".") else None
+    except ValueError:
+        return None
+
+def clean_text(v):
+    """'', 'null', 'N/A' ... -> None, otherwise a stripped string."""
+    if v is None:
+        return None
+    t = str(v).strip()
+    return None if t.lower() in ("", "null", "none", "n/a", "na", "-") else t
 
 
 def extract_single_bill(bill_text: str) -> dict:
@@ -24,9 +43,11 @@ CRITICAL RULES:
 - Extract that number EXACTLY as it appears
 - DO NOT calculate it yourself
 - DO NOT make up a number
+- patient_name is the PATIENT's name printed on the bill (not the doctor's name); null if absent
 
 Format:
 {{
+  "patient_name": "...",
   "items": [
     {{"description": "...", "amount": number}}
   ],
@@ -63,12 +84,17 @@ Document:
             "total_matches": False
         }
 
-    items = data.get("items") or []
-    declared_total = data.get("declared_total")
+    items = []
+    for it in (data.get("items") or []):
+        if isinstance(it, dict):
+            items.append({"description": it.get("description"),
+                          "amount": to_number(it.get("amount"))})
+    declared_total = to_number(data.get("declared_total"))
 
     if declared_total is None:
         # Look for total patterns in the original text
         total_patterns = [
+            r'(?:GRAND TOTAL|TOTAL PAYABLE)\D{0,20}([\d,]+(?:\.\d+)?)',
             r'TOTAL DUE:?\s*\$?([\d,]+\.?\d*)',
             r'TOTAL AMOUNT:?\s*\$?([\d,]+\.?\d*)',
             r'GRAND TOTAL:?\s*\$?([\d,]+\.?\d*)',
@@ -89,10 +115,11 @@ Document:
                 except ValueError:
                     continue
 
-    calculated_total = sum(item.get("amount", 0) for item in items)
+    calculated_total = round(sum((item.get("amount") or 0) for item in items), 2)
     total_matches = declared_total is not None and abs(calculated_total - declared_total) < 0.01
 
     return {
+        "patient_name": clean_text(data.get("patient_name")),
         "items": items,
         "declared_total": declared_total,
         "calculated_total": calculated_total,
@@ -160,11 +187,13 @@ def extract_bill(page_text: str) -> dict:
                 all_totals.append(result["declared_total"])
         
         # Combine results
+        calculated = round(sum((item.get("amount") or 0) for item in all_items), 2)
+        declared = round(sum(all_totals), 2) if all_totals else None
         combined = {
             "items": all_items,
-            "declared_total": all_totals[0] if all_totals else None,
-            "calculated_total": sum(item["amount"] for item in all_items),
-            "total_matches": False,
+            "declared_total": declared,
+            "calculated_total": calculated,
+            "total_matches": declared is not None and abs(calculated - declared) < 0.01,
             "item_count": len(all_items),
             "bill_count": len(bill_sections),
             "multiple_bills": True,
@@ -176,6 +205,14 @@ def extract_bill(page_text: str) -> dict:
     
     # Single bill
     print("  📄 Single bill detected")
+    result = extract_single_bill(page_text)
+    result["bill_count"] = 1
+    result["multiple_bills"] = False
+    return result
+
+
+def extract_pharmacy(page_text: str) -> dict:
+    """Pharmacy invoice: same extraction as a single bill (patient_name, medicine items, GRAND TOTAL)."""
     result = extract_single_bill(page_text)
     result["bill_count"] = 1
     result["multiple_bills"] = False
