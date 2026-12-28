@@ -6,6 +6,9 @@ from app.api.deps import get_current_user
 from app.db.models import Claim, User
 from app.db.session import get_db
 
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException   # add BackgroundTasks
+from app.services.processor import process_claim_job
+
 router = APIRouter(prefix="/api/claims", tags=["claims"])
 
 
@@ -17,6 +20,32 @@ def get_owned_claim(claim_id: str, db: Session, user: User) -> Claim:
         raise HTTPException(404, "Claim not found")
     return claim
 
+@router.get("/{claim_id}/status")
+def claim_status(claim_id: str, db: Session = Depends(get_db),
+                 user: User = Depends(get_current_user)):
+    claim = get_owned_claim(claim_id, db, user)
+    return {
+        "claim_id": claim.claim_id,
+        "status": claim.status,            # queued | processing | completed | partial | failed
+        "error": claim.error,
+        "created_at": claim.created_at,
+        "started_at": claim.started_at,
+        "finished_at": claim.finished_at,
+        "has_result": claim.result is not None,
+    }
+
+@router.post("/{claim_id}/retry", status_code=202)
+def retry_claim(claim_id: str, background_tasks: BackgroundTasks,
+                db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    claim = get_owned_claim(claim_id, db, user)
+    if claim.status in ("queued", "processing"):
+        raise HTTPException(409, "Claim is already being processed")
+    if not claim.documents:
+        raise HTTPException(409, "This claim has no stored documents")
+    claim.status, claim.error = "queued", None
+    db.commit()
+    background_tasks.add_task(process_claim_job, claim.id)
+    return {"claim_id": claim.claim_id, "status": "queued"}
 
 @router.get("")
 def list_my_claims(db: Session = Depends(get_db), user: User = Depends(get_current_user)):

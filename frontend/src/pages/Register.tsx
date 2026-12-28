@@ -1,8 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth";
+import AuthLayout from "../pages/AuthLayout";
+import { useI18n } from "../i18n/I18n";
+import { alert, btn, field, lbl, link, spinner } from "../components/Ui";
 
 export default function Register() {
+  const { t } = useI18n();
   const { register } = useAuth();
   const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
@@ -20,15 +24,46 @@ export default function Register() {
   }
 
   return (
-    <form onSubmit={onSubmit} style={{ maxWidth: 360, margin: "80px auto", display: "grid", gap: 12 }}>
-      <h2>Create account</h2>
-      <input placeholder="Full name (optional)" value={fullName} onChange={e => setFullName(e.target.value)} />
-      <input type="email" placeholder="Email" value={email} onChange={e => setEmail(e.target.value)} required />
-      <input type="password" placeholder="Password (min 8 characters)" minLength={8}
-             value={password} onChange={e => setPassword(e.target.value)} required />
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      <button disabled={busy}>{busy ? "Creating…" : "Register"}</button>
-      <p>Already registered? <Link to="/login">Log in</Link></p>
-    </form>
+    <AuthLayout
+      hero={t("regHero")}
+      blurb={t("regBlurb")}
+      chips={[t("chipPrivate"), t("chipFast")]}
+    >
+      <form onSubmit={onSubmit} className="mx-auto grid w-full max-w-[400px] content-start gap-3.5">
+        <h1 className="text-2xl font-extrabold leading-tight tracking-tight md:text-[28px]">{t("regTitle")}</h1>
+        <p className="-mt-1.5 mb-1.5 text-muted">{t("regSub")}</p>
+
+        <div className="grid gap-1.5">
+          <label htmlFor="name" className={lbl}>
+            {t("fullName")} <small className="font-medium text-muted">{t("optional")}</small>
+          </label>
+          <input id="name" className={field} dir="auto" autoComplete="name" placeholder={t("fullName")}
+                 value={fullName} onChange={e => setFullName(e.target.value)} />
+        </div>
+
+        <div className="grid gap-1.5">
+          <label htmlFor="email" className={lbl}>{t("email")}</label>
+          <input id="email" className={field} type="email" dir="auto" autoComplete="email" inputMode="email"
+                 placeholder={t("emailPh")} value={email} onChange={e => setEmail(e.target.value)} required />
+        </div>
+
+        <div className="grid gap-1.5">
+          <label htmlFor="password" className={lbl}>{t("password")}</label>
+          <input id="password" className={field} type="password" dir="auto" autoComplete="new-password"
+                 placeholder={t("passwordMinPh")} minLength={8}
+                 value={password} onChange={e => setPassword(e.target.value)} required />
+          <p className="text-[13px] text-muted">{t("passwordHint")}</p>
+        </div>
+
+        {error && <p className={alert} role="alert">{error}</p>}
+
+        <button className={btn} disabled={busy} aria-busy={busy}>
+          {busy && <span className={spinner} aria-hidden="true" />}
+          {busy ? t("creating") : t("registerBtn")}
+        </button>
+
+        <p className="text-muted">{t("haveAccount")} <Link to="/login" className={link}>{t("loginLink")}</Link></p>
+      </form>
+    </AuthLayout>
   );
 }

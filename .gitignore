@@ -15,3 +15,13 @@ venv/
 # Specific helper scripts to ignore
 list_models.py
 quick_test.py
+# Frontend environment and local deployment state
+frontend/.env.production
+frontend/.firebase/
+
+# Generated frontend files
+frontend/node_modules/
+frontend/dist/
+
+# Uploaded claim documents and local storage
+storage/

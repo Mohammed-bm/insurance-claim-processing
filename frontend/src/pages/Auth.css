@@ -1,0 +1,118 @@
+/* auth.css — import once in main.tsx:  import "./auth.css";
+   Add to index.html <head>:
+   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+   Set <html lang dir> when the language changes (dir="rtl" for Arabic). */
+
+:root {
+  --bg: #F3F6F8; --surface: #FFFFFF; --ink: #0F2430; --muted: #5B6F7C; --line: #DCE4E9;
+  --brand: #0E6B62; --brand-ink: #FFFFFF; --brand-soft: #DDF1EE;
+  --bad: #A3261F; --bad-soft: #FBE0DD;
+  --r: 12px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0B1A22; --surface: #12262F; --ink: #E7F0F3; --muted: #8DA3AF; --line: #24404C;
+    --brand: #3CC1B2; --brand-ink: #05231F; --brand-soft: #133B3A;
+    --bad: #FF8F85; --bad-soft: #3F1B18; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0B1A22; --surface: #12262F; --ink: #E7F0F3; --muted: #8DA3AF; --line: #24404C;
+  --brand: #3CC1B2; --brand-ink: #05231F; --brand-soft: #133B3A;
+  --bad: #FF8F85; --bad-soft: #3F1B18; color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 500 15px/1.55 Manrope, system-ui, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+[lang="ar"] body, [lang="ar"] input, [lang="ar"] button {
+  font-family: "IBM Plex Sans Arabic", Manrope, system-ui, sans-serif;
+}
+[lang="ar"] * { letter-spacing: 0 !important; }   /* negative tracking breaks Arabic joins */
+[lang="ar"] body { line-height: 1.75; }
+
+a { color: var(--brand); font-weight: 600; text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 2px; border-radius: 6px; }
+
+/* ---------- Auth layout: brand strip on top (phones), split screen from 800px ---------- */
+.auth {
+  display: flex; flex-direction: column;
+  min-height: 100vh; min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.auth__pane {
+  background: var(--brand); color: var(--brand-ink);
+  padding: 22px 20px 26px; display: flex; flex-direction: column; gap: 14px;
+}
+.auth__brand { display: flex; align-items: center; gap: 9px; font-weight: 800; letter-spacing: -.02em; }
+.auth__logo {
+  width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+  background: var(--brand-ink);
+}
+.auth__logo::after {
+  content: ""; width: 10px; height: 10px; border-radius: 50%;
+  border: 2.5px solid var(--brand); border-top-color: transparent;
+}
+.auth__hero { margin: 0; font-size: 24px; line-height: 1.25; letter-spacing: -.02em; font-weight: 800; max-width: 16ch; }
+.auth__blurb, .auth__chips { display: none; }
+.auth__chip {
+  border: 1px solid color-mix(in srgb, var(--brand-ink) 40%, transparent);
+  border-radius: 99px; padding: 4px 12px; font-size: 13px; font-weight: 600;
+}
+.auth__form-wrap { flex: 1; padding: 24px 20px 32px; display: flex; }
+.auth__form { width: 100%; max-width: 400px; margin: 0 auto; display: grid; gap: 14px; align-content: start; }
+.auth__title { margin: 0; font-size: 24px; line-height: 1.25; font-weight: 800; letter-spacing: -.02em; }
+.auth__sub { margin: -6px 0 6px; color: var(--muted); }
+.auth__alt { margin: 4px 0 0; color: var(--muted); }
+
+/* ---------- Form controls (44px+ targets, 16px text so iOS doesn't zoom) ---------- */
+.group { display: grid; gap: 6px; }
+.lbl { font-size: 14px; font-weight: 600; }
+.lbl small { color: var(--muted); font-weight: 500; }
+.field {
+  width: 100%; padding: 13px 14px; font: inherit; font-size: 16px; text-align: start;
+  color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 10px;
+}
+.field::placeholder { color: var(--muted); }
+.field:focus { outline: 3px solid var(--brand-soft); border-color: var(--brand); }
+.hint { margin: 0; font-size: 13px; color: var(--muted); }
+
+.btn {
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  width: 100%; min-height: 48px; padding: 10px 18px; font: inherit; font-weight: 700;
+  color: var(--brand-ink); background: var(--brand);
+  border: 1px solid var(--brand); border-radius: 10px; cursor: pointer;
+}
+.btn:hover { filter: brightness(1.08); }
+.btn:disabled { background: var(--line); border-color: var(--line); color: var(--muted); cursor: not-allowed; filter: none; }
+.btn[aria-busy="true"]::before {
+  content: ""; width: 14px; height: 14px; border-radius: 50%;
+  border: 2px solid currentColor; border-inline-end-color: transparent;
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.alert {
+  margin: 0; padding: 11px 14px; border-radius: 10px; font-size: 14px; font-weight: 600;
+  color: var(--bad); background: var(--bad-soft);
+  border-inline-start: 4px solid var(--bad);
+}
+
+/* ---------- Split screen (tablet / desktop) ---------- */
+@media (min-width: 800px) {
+  .auth { flex-direction: row; }
+  .auth__pane { flex: 1; padding: 56px; justify-content: space-between; gap: 0; }
+  .auth__hero { font-size: 34px; }
+  .auth__blurb { display: block; max-width: 34ch; margin: 14px 0 0; opacity: .85; }
+  .auth__chips { display: flex; gap: 10px; flex-wrap: wrap; }
+  .auth__form-wrap { flex: 1; align-items: center; padding: 32px; }
+  .auth__title { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) { .btn[aria-busy="true"]::before { animation: none; } }
