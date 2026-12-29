@@ -2,7 +2,7 @@
 
 An AI-powered medical insurance claim processing platform that transforms medical insurance claim PDFs into structured JSON. It extracts patient identity information, discharge summaries, and itemized bills, with deterministic financial calculations.
 
-**Live Application:** https://icp-insurance-demo-482.web.app
+**Live Application:** https://icp-insurance-claims.web.app/
 
 **Technology Stack:** FastAPI · LangGraph · Google Gemini API · PostgreSQL · SQLAlchemy · Alembic · React · TypeScript · Vite · Firebase Hosting
 
