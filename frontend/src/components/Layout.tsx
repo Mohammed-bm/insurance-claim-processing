@@ -6,7 +6,7 @@ import {
   useLocation,
 } from "react-router-dom";
 import { useAuth } from "../auth";
-import { translations, type Lang, type Key } from "../i18n/translations";
+import { useI18n } from "../i18n/I18n";
 
 export function ProtectedRoute() {
   const { user, loading } = useAuth();
@@ -29,15 +29,10 @@ export function ProtectedRoute() {
 
 export function Layout() {
   const { user, logout } = useAuth();
-
-  const [lang] = useState<Lang>(() => {
-    return localStorage.getItem("claims-lang") === "ar" ? "ar" : "en";
-  });
-
+  const { lang, t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isArabic = lang === "ar";
-  const t = (key: Key) => translations[lang][key];
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -48,8 +43,11 @@ export function Layout() {
     "rounded-lg px-3 py-2 text-sm font-medium text-ink transition hover:bg-brand/10";
 
   return (
-    <div dir={isArabic ? "rtl" : "ltr"} className="min-h-screen bg-page">
-      <nav className="border-b border-line bg-white">
+    <div
+      dir={isArabic ? "rtl" : "ltr"}
+      className="min-h-screen bg-page"
+    >
+      <nav aria-label="Main navigation" className="border-b border-line bg-white">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
 
           {/* Brand and mobile menu */}
@@ -59,9 +57,10 @@ export function Layout() {
             </Link>
 
             <button
+              type="button"
               onClick={() => setMenuOpen(!menuOpen)}
               className="rounded-lg border border-line px-3 py-2 sm:hidden"
-              aria-label="Toggle navigation"
+              aria-label={isArabic ? "فتح أو إغلاق القائمة" : "Toggle navigation"}
               aria-expanded={menuOpen}
             >
               {menuOpen ? "✕" : "☰"}
@@ -70,9 +69,8 @@ export function Layout() {
 
           {/* Navigation */}
           <div
-            className={`${
-              menuOpen ? "flex" : "hidden"
-            } flex-col gap-1 sm:flex sm:flex-row sm:items-center sm:gap-2`}
+            className={`${menuOpen ? "flex" : "hidden"
+              } flex-col gap-1 sm:flex sm:flex-row sm:items-center sm:gap-2`}
           >
             <Link
               to="/"
@@ -100,11 +98,15 @@ export function Layout() {
 
             <div className="my-2 border-t border-line sm:hidden" />
 
-            <span className="max-w-full truncate px-3 py-2 text-sm text-muted">
-              {user?.email}
+            <span
+              dir="auto"
+              className="max-w-full truncate px-3 py-2 text-start text-sm text-muted"
+            >
+              <bdi dir="ltr">{user?.email}</bdi>
             </span>
 
             <button
+              type="button"
               onClick={logout}
               className="rounded-lg bg-brand px-4 py-2 text-sm font-medium text-brand-ink"
             >

@@ -16,6 +16,7 @@ const en = {
   status_processing: "Processing",
   status_pending: "Pending",
   status_failed: "Failed",
+  status_partial: "Partially completed",
 
   // ---- login ----
   loginHero: "Claims read, checked and ready.",
@@ -96,6 +97,34 @@ const en = {
   genClaim: "Generate a random one",
   genSaved: "Downloaded {f}. Choose it above to upload.",
   genFail: "Could not create the file. Try again.",
+
+  // ---- claim details ----
+  claimDetailsTitle: "Claim details",
+  extractedInfo: "AI extracted information",
+  identityDetails: "Identity details",
+  dischargeSummary: "Discharge summary",
+  itemizedBill: "Itemized hospital bill",
+  fullAssessment: "Full assessment result",
+
+  // ---- claim details page ----
+  claimDetails: "Claim details",
+  claimsDesk: "Claims Desk",
+  processingStatus: "Processing status",
+  aiProcessing: "AI processing",
+  aiInProgress: "AI claim assessment in progress",
+  extractingDocuments: "Extracting and validating your claim documents…",
+  takingLonger: "Sorry, it's taking longer than expected. We're still processing your claim.",
+  processingCompleted: "AI processing completed. Your claim assessment is ready.",
+  processingFailed: "Claim processing failed. Please check the uploaded documents or contact support.",
+  uploadedDocuments: "Uploaded documents",
+  documentsCount: "{n} documents",
+  pagesCount: "{n} pages",
+  viewPdf: "View PDF",
+  couldNotLoad: "Could not load claim: {error}",
+  assessmentDecision: "Assessment decision",
+  calculatedTotal: "Calculated total",
+  notAvailable: "Not available",
+  documentVerification: "Document verification and AI assessment",
 };
 
 export type Key = keyof typeof en;
@@ -114,6 +143,7 @@ const ar: Record<Key, string> = {
   status_processing: "قيد المعالجة",
   status_pending: "قيد الانتظار",
   status_failed: "فشلت",
+  status_partial: "جزئية",
 
   // ---- navigation ----
   navDashboard: "لوحة التحكم",
@@ -152,8 +182,8 @@ const ar: Record<Key, string> = {
   loginLink: "تسجيل الدخول",
 
   // ---- dashboard ----
-  dashWelcome: "مرحبًا،",
-  dashSub: "هذه حالة مطالباتك اليوم.",
+  dashWelcome: "مرحبًا",
+  dashSub: "هذه حالة مطالباتك اليوم",
   statTotal: "إجمالي المطالبات",
   newClaimQ: "لديك ملف مطالبة جديد؟",
   uploadNew: "رفع مطالبة جديدة",
@@ -194,6 +224,34 @@ const ar: Record<Key, string> = {
   genClaim: "أنشئ مطالبة عشوائية",
   genSaved: "تم تنزيل {f}. اختره أعلاه لرفعه.",
   genFail: "تعذر إنشاء الملف. حاول مرة أخرى.",
+
+  // ---- claim details ----
+  claimDetailsTitle: "تفاصيل المطالبة",
+  extractedInfo: "المعلومات المستخرجة بالذكاء الاصطناعي",
+  identityDetails: "بيانات الهوية",
+  dischargeSummary: "ملخص الخروج من المستشفى",
+  itemizedBill: "فاتورة المستشفى المفصلة",
+  fullAssessment: "نتيجة التقييم الكامل",
+
+  // ---- claim details page ----
+  claimDetails: "تفاصيل المطالبة",
+  claimsDesk: "مكتب المطالبات",
+  processingStatus: "حالة المعالجة",
+  aiProcessing: "معالجة الذكاء الاصطناعي",
+  aiInProgress: "تقييم المطالبة بالذكاء الاصطناعي قيد التنفيذ",
+  extractingDocuments: "جارٍ استخراج مستندات المطالبة والتحقق منها…",
+  takingLonger: "عذرًا، تستغرق العملية وقتًا أطول من المتوقع. لا تزال مطالبتك قيد المعالجة.",
+  processingCompleted: "اكتملت معالجة الذكاء الاصطناعي. تقييم مطالبتك جاهز.",
+  processingFailed: "فشلت معالجة المطالبة. يُرجى التحقق من المستندات المرفوعة أو التواصل مع الدعم.",
+  uploadedDocuments: "المستندات المرفوعة",
+  documentsCount: "{n} مستندات",
+  pagesCount: "{n} صفحات",
+  viewPdf: "عرض PDF",
+  couldNotLoad: "تعذر تحميل المطالبة: {error}",
+  assessmentDecision: "قرار التقييم",
+  calculatedTotal: "الإجمالي المحسوب",
+  notAvailable: "غير متاح",
+  documentVerification: "التحقق من المستندات وتقييم الذكاء الاصطناعي",
 };
 
 export const translations: Record<Lang, Record<Key, string>> = { en, ar };

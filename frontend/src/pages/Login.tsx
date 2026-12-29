@@ -9,7 +9,7 @@ export default function Login() {
   const { t } = useI18n();
   const { login } = useAuth();
   const navigate = useNavigate();
-  const from = (useLocation().state as any)?.from?.pathname ?? "/";
+  const from = (useLocation().state as any)?.from?.pathname ?? "/dashboard";
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");

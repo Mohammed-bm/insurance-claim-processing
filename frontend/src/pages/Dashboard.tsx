@@ -27,27 +27,46 @@ export default function Dashboard() {
   for (const c of claims) counts[c.status] = (counts[c.status] ?? 0) + 1;
 
   const statusLabel = (s: string) => (`status_${s}` in translations.en ? t(`status_${s}` as Key) : s);
-  const when = (iso: string) =>
-    new Date(iso).toLocaleString(lang === "ar" ? "ar" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
+
+  const dateFormatter = new Intl.DateTimeFormat(
+    lang === "ar" ? "ar-SA" : "en-GB",
+    {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: lang === "ar",
+    }
+  );
+
+  const when = (iso: string) => dateFormatter.format(new Date(iso));
 
   return (
     <div className="grid gap-6">
       <div>
         <h1 className="text-2xl font-extrabold leading-tight tracking-tight md:text-[28px]">
-          {t("dashWelcome")} <bdi>{user?.full_name || user?.email}</bdi>
+          {t("dashWelcome")}{" "}
+          <bdi dir={user?.full_name ? "auto" : "ltr"}>
+            {user?.full_name || user?.email}
+          </bdi>
         </h1>
         <p className="mt-1 text-muted">{t("dashSub")}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
         <div className="rounded-xl border border-line bg-surface p-3.5">
-          <b className="block text-[28px] font-extrabold leading-tight">{claims.length}</b>
+          <b className="block text-[28px] font-extrabold leading-tight tabular-nums">
+            {claims.length}
+          </b>
           <span className="text-sm text-muted">{t("statTotal")}</span>
         </div>
         {Object.entries(counts).map(([status, n]) => (
           <div key={status}
-               className={`rounded-xl border border-line bg-surface p-3.5 ${status === "completed" ? "border-s-4 border-s-brand" : ""}`}>
-            <b className="block text-[28px] font-extrabold leading-tight">{n}</b>
+            className={`rounded-xl border border-line bg-surface p-3.5 ${status === "completed" ? "border-s-4 border-s-brand" : ""}`}>
+            <b className="block text-[28px] font-extrabold leading-tight tabular-nums">
+              {n}
+            </b>
             <span className="text-sm text-muted">{statusLabel(status)}</span>
           </div>
         ))}
@@ -74,7 +93,9 @@ export default function Dashboard() {
                   <Link to={`/claims/${encodeURIComponent(c.claim_id)}`} className={`${ROW} hover:bg-page`}>
                     <bdi className="truncate font-semibold text-brand">{c.claim_id}</bdi>
                     <StatusChip status={c.status} />
-                    <span className="col-span-2 text-sm text-muted sm:col-span-1">{when(c.created_at)}</span>
+                    <span className="col-span-2 text-sm text-muted sm:col-span-1">
+                      <bdi dir="auto">{when(c.created_at)}</bdi>
+                    </span>
                   </Link>
                 </li>
               ))}
@@ -82,7 +103,10 @@ export default function Dashboard() {
           </div>
         )}
 
-        <Link to="/claims" className="inline-flex min-h-11 items-center font-semibold text-brand hover:underline">
+        <Link
+          to="/claims"
+          className="inline-flex min-h-11 items-center justify-start text-start font-semibold text-brand hover:underline"
+        >
           {t("viewAll")}
         </Link>
       </section>
